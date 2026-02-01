@@ -1,0 +1,42 @@
+[package]
+name = "rustcache"
+version = "0.1.0"
+edition = "2021"
+description = "A high-performance, Redis-compatible in-memory cache server written in Rust"
+license = "MIT"
+readme = "README.md"
+
+[lib]
+name = "rustcache"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustcache"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["full", "sync", "time", "signal"] }
+bytes = "1"
+dashmap = "5"
+parking_lot = "0.12"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+prometheus = "0.13"
+glob = "0.3"
+rand = "0.8"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["async_tokio"] }
+redis = "0.23"
+tokio-test = "0.4"
+
+[[bench]]
+name = "throughput"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = true

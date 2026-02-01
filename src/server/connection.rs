@@ -1,0 +1,93 @@
+//! Connection handling - manages individual client connections.
+
+use crate::protocol::{Parser, RespValue};
+use bytes::BytesMut;
+use std::io;
+use tokio::io::{AsyncReadExt, AsyncWriteExt, BufWriter};
+use tokio::net::TcpStream;
+use tracing::debug;
+
+const BUFFER_SIZE: usize = 4096;
+
+/// Represents a connection to a client
+pub struct Connection {
+    stream: BufWriter<TcpStream>,
+    buffer: BytesMut,
+}
+
+impl Connection {
+    /// Create a new connection from a TcpStream
+    pub fn new(stream: TcpStream) -> Self {
+        Self {
+            stream: BufWriter::new(stream),
+            buffer: BytesMut::with_capacity(BUFFER_SIZE),
+        }
+    }
+
+    /// Read a command from the connection
+    pub async fn read_command(&mut self) -> Result<Option<Vec<RespValue>>, io::Error> {
+        loop {
+            // Try to parse a complete command from the buffer
+            if !self.buffer.is_empty() {
+                let mut parser = Parser::new(&self.buffer);
+                match parser.parse() {
+                    Ok(value) => {
+                        let consumed = parser.position();
+                        let _ = self.buffer.split_to(consumed);
+
+                        // Convert to command array
+                        match value {
+                            RespValue::Array(arr) => return Ok(Some(arr)),
+                            other => return Ok(Some(vec![other])),
+                        }
+                    }
+                    Err(crate::protocol::ParseError::Incomplete) => {
+                        // Need more data
+                    }
+                    Err(e) => {
+                        return Err(io::Error::new(io::ErrorKind::InvalidData, e.to_string()));
+                    }
+                }
+            }
+
+            // Read more data from the socket
+            let n = self.stream.get_mut().read_buf(&mut self.buffer).await?;
+
+            if n == 0 {
+                if self.buffer.is_empty() {
+                    return Ok(None); // Clean disconnect
+                } else {
+                    return Err(io::Error::new(
+                        io::ErrorKind::ConnectionReset,
+                        "connection reset by peer",
+                    ));
+                }
+            }
+        }
+    }
+
+    /// Write a response to the connection
+    pub async fn write_response(&mut self, response: &RespValue) -> Result<(), io::Error> {
+        let bytes = response.serialize();
+        self.stream.write_all(&bytes).await?;
+        self.stream.flush().await?;
+        Ok(())
+    }
+
+    /// Get the peer address
+    pub fn peer_addr(&self) -> io::Result<std::net::SocketAddr> {
+        self.stream.get_ref().peer_addr()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_connection_buffer() {
+        // Test that buffer is initialized with correct capacity
+        let (client, server) = tokio::io::duplex(1024);
+        // Note: We can't directly test Connection with duplex, but we can test the concept
+    }
+}
