@@ -270,9 +270,13 @@ impl Server {
                             break;
                         }
                         Err(e) => {
+                            // Unparseable input stays in the buffer, so carrying on would
+                            // re-read it forever. Like Redis: reply with the error, then close.
                             warn!("Error reading command: {}", e);
                             let response = RespValue::Error(format!("ERR {}", e));
                             connection.write_response(&response).await?;
+                            connection.flush().await?;
+                            break;
                         }
                     }
                 }
