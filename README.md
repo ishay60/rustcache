@@ -191,7 +191,7 @@ RUSTCACHE_BIN=./rustcache scripts/bench_vs_redis.py  # or use a downloaded binar
 
 Measured on an Apple M2 laptop (8 cores, macOS) against Redis 8.2.1, both over loopback, in one session. Each cell is rustcache's throughput divided by Redis's (1.00x = parity); runs vary by about ±10%.
 
-| Command | Unpipelined | Pipeline 16, v0.1.0 | Pipeline 16, current |
+| Command | Unpipelined | Pipeline 16, v0.1.0 | Pipeline 16, v0.1.1 |
 |---|---:|---:|---:|
 | PING | 0.99x | 0.56x | 0.92x |
 | SET | 0.97x | 0.52x | 0.91x |
@@ -205,7 +205,7 @@ Measured on an Apple M2 laptop (8 cores, macOS) against Redis 8.2.1, both over l
 | HSET | 0.96x | 0.60x | 0.94x |
 | MSET (10 keys) | 0.88x | 0.67x | 0.83x |
 
-Without pipelining, both servers are bound by the round trip and are at parity (about 120k req/s each). Pipelining exposes server overhead: v0.1.0 flushed the socket after every reply, so 16 pipelined commands cost 16 writes. The current code flushes once per batch, which raised rustcache's pipelined throughput 19-52% per command (SET: 792k to 1.20M req/s).
+Without pipelining, both servers are bound by the round trip and are at parity (about 120k req/s each). Pipelining exposes server overhead: v0.1.0 flushed the socket after every reply, so 16 pipelined commands cost 16 writes. v0.1.1 flushes once per batch, which raised rustcache's pipelined throughput 19-52% per command (SET: 792k to 1.20M req/s).
 
 ### In-process storage engine
 
