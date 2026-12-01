@@ -20,7 +20,7 @@ path = "src/main.rs"
 tokio = { version = "1", features = ["full", "sync", "time", "signal"] }
 bytes = "1"
 dashmap = "5"
-parking_lot = "0.12"
+parking_lot = "0.13"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 thiserror = "1"
