@@ -1,7 +1,5 @@
 //! RESP value types and serialization.
 
-use bytes::BytesMut;
-
 /// RESP protocol value types
 #[derive(Debug, Clone, PartialEq)]
 pub enum RespValue {
@@ -210,10 +208,7 @@ mod tests {
             RespValue::Array(vec![RespValue::Integer(1), RespValue::Integer(2)]),
             RespValue::Array(vec![RespValue::Integer(3)]),
         ]);
-        assert_eq!(
-            val.serialize(),
-            b"*2\r\n*2\r\n:1\r\n:2\r\n*1\r\n:3\r\n"
-        );
+        assert_eq!(val.serialize(), b"*2\r\n*2\r\n:1\r\n:2\r\n*1\r\n:3\r\n");
     }
 
     #[test]
@@ -236,7 +231,10 @@ mod tests {
 
     #[test]
     fn test_from_conversions() {
-        assert_eq!(RespValue::from("hello"), RespValue::BulkString("hello".to_string()));
+        assert_eq!(
+            RespValue::from("hello"),
+            RespValue::BulkString("hello".to_string())
+        );
         assert_eq!(RespValue::from(42i64), RespValue::Integer(42));
         assert_eq!(RespValue::from(true), RespValue::Integer(1));
         assert_eq!(RespValue::from(false), RespValue::Integer(0));

@@ -1,5 +1,5 @@
 # Build stage
-FROM rust:1.75-alpine AS builder
+FROM rust:1-alpine AS builder
 
 # Install build dependencies
 RUN apk add --no-cache musl-dev
@@ -10,12 +10,13 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 
 # Create dummy main.rs to cache dependencies
-RUN mkdir -p src && \
+RUN mkdir -p src benches && \
     echo "fn main() {}" > src/main.rs && \
-    echo "pub fn dummy() {}" > src/lib.rs
+    echo "pub fn dummy() {}" > src/lib.rs && \
+    echo "fn main() {}" > benches/throughput.rs
 
 # Build dependencies (this layer will be cached)
-RUN cargo build --release && rm -rf src
+RUN cargo build --release && rm -rf src benches
 
 # Copy source code
 COPY src ./src

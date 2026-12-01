@@ -3,12 +3,9 @@
 use super::eviction::LruEvictor;
 use super::expiry::ExpiryManager;
 use dashmap::DashMap;
-use parking_lot::RwLock;
-use rand::Rng;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::debug;
 
 /// Value types supported by the cache
@@ -37,11 +34,17 @@ impl ValueType {
             ValueType::String(s) => s.len() + std::mem::size_of::<String>(),
             ValueType::List(list) => {
                 std::mem::size_of::<VecDeque<String>>()
-                    + list.iter().map(|s| s.len() + std::mem::size_of::<String>()).sum::<usize>()
+                    + list
+                        .iter()
+                        .map(|s| s.len() + std::mem::size_of::<String>())
+                        .sum::<usize>()
             }
             ValueType::Set(set) => {
                 std::mem::size_of::<HashSet<String>>()
-                    + set.iter().map(|s| s.len() + std::mem::size_of::<String>()).sum::<usize>()
+                    + set
+                        .iter()
+                        .map(|s| s.len() + std::mem::size_of::<String>())
+                        .sum::<usize>()
             }
             ValueType::Hash(hash) => {
                 std::mem::size_of::<HashMap<String, String>>()
@@ -251,7 +254,8 @@ impl Store {
 
         let expires_at = current_time_millis() + (ttl_seconds * 1000);
         self.expiry_manager.schedule(&key, expires_at);
-        self.data.insert(key, Value::string_with_ttl(value, ttl_seconds));
+        self.data
+            .insert(key, Value::string_with_ttl(value, ttl_seconds));
         self.memory_used.fetch_add(mem_size, Ordering::Relaxed);
     }
 
@@ -395,10 +399,15 @@ impl Store {
                 None
             } else {
                 match &entry.data {
-                    ValueType::String(s) => {
-                        Some(s.parse::<i64>().map_err(|_| "ERR value is not an integer")?)
+                    ValueType::String(s) => Some(
+                        s.parse::<i64>()
+                            .map_err(|_| "ERR value is not an integer")?,
+                    ),
+                    _ => {
+                        return Err(
+                            "WRONGTYPE Operation against a key holding the wrong kind of value",
+                        )
                     }
-                    _ => return Err("WRONGTYPE Operation against a key holding the wrong kind of value"),
                 }
             }
         } else {
@@ -468,27 +477,34 @@ impl Store {
         self.evict_if_needed();
 
         let count = values.len();
-        let mem_add: usize = values.iter().map(|v| v.len() + std::mem::size_of::<String>()).sum();
+        let mem_add: usize = values
+            .iter()
+            .map(|v| v.len() + std::mem::size_of::<String>())
+            .sum();
 
         if let Some(mut entry) = self.data.get_mut(key) {
             if entry.is_expired() {
                 drop(entry);
                 self.delete(key);
                 let mut list = VecDeque::new();
-                for v in values.into_iter().rev() {
+                for v in values {
                     list.push_front(v);
                 }
                 self.data.insert(key.to_string(), Value::list(list));
-                self.memory_used.fetch_add(mem_add + std::mem::size_of::<VecDeque<String>>(), Ordering::Relaxed);
+                self.memory_used.fetch_add(
+                    mem_add + std::mem::size_of::<VecDeque<String>>(),
+                    Ordering::Relaxed,
+                );
                 return count;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::List(list) => {
-                    for v in values.into_iter().rev() {
+                    for v in values {
                         list.push_front(v);
                     }
-                    entry.touch();
+                    e.last_access = current_time_millis();
                     self.memory_used.fetch_add(mem_add, Ordering::Relaxed);
                     list.len()
                 }
@@ -496,11 +512,14 @@ impl Store {
             }
         } else {
             let mut list = VecDeque::new();
-            for v in values.into_iter().rev() {
+            for v in values {
                 list.push_front(v);
             }
             self.data.insert(key.to_string(), Value::list(list));
-            self.memory_used.fetch_add(mem_add + std::mem::size_of::<VecDeque<String>>(), Ordering::Relaxed);
+            self.memory_used.fetch_add(
+                mem_add + std::mem::size_of::<VecDeque<String>>(),
+                Ordering::Relaxed,
+            );
             count
         }
     }
@@ -510,7 +529,10 @@ impl Store {
         self.evict_if_needed();
 
         let count = values.len();
-        let mem_add: usize = values.iter().map(|v| v.len() + std::mem::size_of::<String>()).sum();
+        let mem_add: usize = values
+            .iter()
+            .map(|v| v.len() + std::mem::size_of::<String>())
+            .sum();
 
         if let Some(mut entry) = self.data.get_mut(key) {
             if entry.is_expired() {
@@ -518,16 +540,20 @@ impl Store {
                 self.delete(key);
                 let list: VecDeque<String> = values.into_iter().collect();
                 self.data.insert(key.to_string(), Value::list(list));
-                self.memory_used.fetch_add(mem_add + std::mem::size_of::<VecDeque<String>>(), Ordering::Relaxed);
+                self.memory_used.fetch_add(
+                    mem_add + std::mem::size_of::<VecDeque<String>>(),
+                    Ordering::Relaxed,
+                );
                 return count;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::List(list) => {
                     for v in values {
                         list.push_back(v);
                     }
-                    entry.touch();
+                    e.last_access = current_time_millis();
                     self.memory_used.fetch_add(mem_add, Ordering::Relaxed);
                     list.len()
                 }
@@ -536,7 +562,10 @@ impl Store {
         } else {
             let list: VecDeque<String> = values.into_iter().collect();
             self.data.insert(key.to_string(), Value::list(list));
-            self.memory_used.fetch_add(mem_add + std::mem::size_of::<VecDeque<String>>(), Ordering::Relaxed);
+            self.memory_used.fetch_add(
+                mem_add + std::mem::size_of::<VecDeque<String>>(),
+                Ordering::Relaxed,
+            );
             count
         }
     }
@@ -550,11 +579,15 @@ impl Store {
                 return None;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::List(list) => {
                     let item = list.pop_front()?;
-                    self.memory_used.fetch_sub(item.len() + std::mem::size_of::<String>(), Ordering::Relaxed);
-                    entry.touch();
+                    self.memory_used.fetch_sub(
+                        item.len() + std::mem::size_of::<String>(),
+                        Ordering::Relaxed,
+                    );
+                    e.last_access = current_time_millis();
 
                     // Clean up empty list
                     if list.is_empty() {
@@ -580,11 +613,15 @@ impl Store {
                 return None;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::List(list) => {
                     let item = list.pop_back()?;
-                    self.memory_used.fetch_sub(item.len() + std::mem::size_of::<String>(), Ordering::Relaxed);
-                    entry.touch();
+                    self.memory_used.fetch_sub(
+                        item.len() + std::mem::size_of::<String>(),
+                        Ordering::Relaxed,
+                    );
+                    e.last_access = current_time_millis();
 
                     if list.is_empty() {
                         drop(entry);
@@ -631,7 +668,11 @@ impl Store {
                         return vec![];
                     }
 
-                    list.iter().skip(start).take(stop - start).cloned().collect()
+                    list.iter()
+                        .skip(start)
+                        .take(stop - start)
+                        .cloned()
+                        .collect()
                 }
                 _ => vec![],
             }
@@ -724,12 +765,18 @@ impl Store {
                 self.delete(key);
                 let mut set = HashSet::new();
                 let count = members.len();
-                let mem_add: usize = members.iter().map(|m| m.len() + std::mem::size_of::<String>()).sum();
+                let mem_add: usize = members
+                    .iter()
+                    .map(|m| m.len() + std::mem::size_of::<String>())
+                    .sum();
                 for m in members {
                     set.insert(m);
                 }
                 self.data.insert(key.to_string(), Value::set(set));
-                self.memory_used.fetch_add(mem_add + std::mem::size_of::<HashSet<String>>(), Ordering::Relaxed);
+                self.memory_used.fetch_add(
+                    mem_add + std::mem::size_of::<HashSet<String>>(),
+                    Ordering::Relaxed,
+                );
                 return count;
             }
 
@@ -739,7 +786,10 @@ impl Store {
                     for m in members {
                         if set.insert(m.clone()) {
                             added += 1;
-                            self.memory_used.fetch_add(m.len() + std::mem::size_of::<String>(), Ordering::Relaxed);
+                            self.memory_used.fetch_add(
+                                m.len() + std::mem::size_of::<String>(),
+                                Ordering::Relaxed,
+                            );
                         }
                     }
                     entry.touch();
@@ -750,12 +800,18 @@ impl Store {
         } else {
             let mut set = HashSet::new();
             let count = members.len();
-            let mem_add: usize = members.iter().map(|m| m.len() + std::mem::size_of::<String>()).sum();
+            let mem_add: usize = members
+                .iter()
+                .map(|m| m.len() + std::mem::size_of::<String>())
+                .sum();
             for m in members {
                 set.insert(m);
             }
             self.data.insert(key.to_string(), Value::set(set));
-            self.memory_used.fetch_add(mem_add + std::mem::size_of::<HashSet<String>>(), Ordering::Relaxed);
+            self.memory_used.fetch_add(
+                mem_add + std::mem::size_of::<HashSet<String>>(),
+                Ordering::Relaxed,
+            );
             count
         }
     }
@@ -767,16 +823,20 @@ impl Store {
                 return 0;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::Set(set) => {
                     let mut removed = 0;
                     for m in members {
                         if set.remove(*m) {
                             removed += 1;
-                            self.memory_used.fetch_sub(m.len() + std::mem::size_of::<String>(), Ordering::Relaxed);
+                            self.memory_used.fetch_sub(
+                                m.len() + std::mem::size_of::<String>(),
+                                Ordering::Relaxed,
+                            );
                         }
                     }
-                    entry.touch();
+                    e.last_access = current_time_millis();
 
                     if set.is_empty() {
                         drop(entry);
@@ -942,7 +1002,10 @@ impl Store {
                 let mut hash = HashMap::new();
                 hash.insert(field, value);
                 self.data.insert(key.to_string(), Value::hash(hash));
-                self.memory_used.fetch_add(mem_add + std::mem::size_of::<HashMap<String, String>>(), Ordering::Relaxed);
+                self.memory_used.fetch_add(
+                    mem_add + std::mem::size_of::<HashMap<String, String>>(),
+                    Ordering::Relaxed,
+                );
                 return true;
             }
 
@@ -964,7 +1027,10 @@ impl Store {
             let mut hash = HashMap::new();
             hash.insert(field, value);
             self.data.insert(key.to_string(), Value::hash(hash));
-            self.memory_used.fetch_add(mem_add + std::mem::size_of::<HashMap<String, String>>(), Ordering::Relaxed);
+            self.memory_used.fetch_add(
+                mem_add + std::mem::size_of::<HashMap<String, String>>(),
+                Ordering::Relaxed,
+            );
             true
         }
     }
@@ -1008,7 +1074,8 @@ impl Store {
                 return 0;
             }
 
-            match &mut entry.data {
+            let e = &mut *entry;
+            match &mut e.data {
                 ValueType::Hash(hash) => {
                     let mut deleted = 0;
                     for field in fields {
@@ -1020,7 +1087,7 @@ impl Store {
                             );
                         }
                     }
-                    entry.touch();
+                    e.last_access = current_time_millis();
 
                     if hash.is_empty() {
                         drop(entry);
@@ -1144,8 +1211,10 @@ impl Store {
 
     /// Sample random keys and expire them if needed
     fn sample_and_expire(&self, sample_size: usize) {
-        let mut rng = rand::thread_rng();
-        let keys: Vec<String> = self.data.iter()
+        let _rng = rand::thread_rng();
+        let keys: Vec<String> = self
+            .data
+            .iter()
             .take(sample_size)
             .filter_map(|entry| {
                 if entry.is_expired() {
@@ -1169,7 +1238,9 @@ impl Store {
 
         while self.memory_used.load(Ordering::Relaxed) > self.max_memory {
             // Sample keys and find the one with oldest last_access
-            let keys: Vec<(String, u64)> = self.data.iter()
+            let keys: Vec<(String, u64)> = self
+                .data
+                .iter()
                 .take(self.evictor.sample_size())
                 .map(|entry| (entry.key().clone(), entry.last_access))
                 .collect();
@@ -1236,7 +1307,10 @@ mod tests {
     #[test]
     fn test_list_operations() {
         let store = Store::new(0, 16);
-        assert_eq!(store.lpush("list", vec!["b".to_string(), "a".to_string()]), 2);
+        assert_eq!(
+            store.lpush("list", vec!["b".to_string(), "a".to_string()]),
+            2
+        );
         assert_eq!(store.rpush("list", vec!["c".to_string()]), 3);
         assert_eq!(store.lrange("list", 0, -1), vec!["a", "b", "c"]);
         assert_eq!(store.lpop("list"), Some("a".to_string()));
@@ -1247,7 +1321,13 @@ mod tests {
     #[test]
     fn test_set_operations() {
         let store = Store::new(0, 16);
-        assert_eq!(store.sadd("set1", vec!["a".to_string(), "b".to_string(), "c".to_string()]), 3);
+        assert_eq!(
+            store.sadd(
+                "set1",
+                vec!["a".to_string(), "b".to_string(), "c".to_string()]
+            ),
+            3
+        );
         assert!(store.sismember("set1", "a"));
         assert!(!store.sismember("set1", "d"));
         assert_eq!(store.scard("set1"), 3);
@@ -1258,8 +1338,14 @@ mod tests {
     #[test]
     fn test_set_intersection_union() {
         let store = Store::new(0, 16);
-        store.sadd("set1", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
-        store.sadd("set2", vec!["b".to_string(), "c".to_string(), "d".to_string()]);
+        store.sadd(
+            "set1",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
+        store.sadd(
+            "set2",
+            vec!["b".to_string(), "c".to_string(), "d".to_string()],
+        );
 
         let inter = store.sinter(&["set1", "set2"]);
         assert_eq!(inter.len(), 2);
@@ -1317,6 +1403,9 @@ mod tests {
         store.mset(&[("k1", "v1"), ("k2", "v2"), ("k3", "v3")]);
 
         let results = store.mget(&["k1", "k2", "k4"]);
-        assert_eq!(results, vec![Some("v1".to_string()), Some("v2".to_string()), None]);
+        assert_eq!(
+            results,
+            vec![Some("v1".to_string()), Some("v2".to_string()), None]
+        );
     }
 }

@@ -6,8 +6,8 @@
 //!
 //! Currently a placeholder for Phase 4 implementation.
 
-mod rdb;
 mod aof;
+mod rdb;
 
-pub use rdb::RdbPersistence;
 pub use aof::AofPersistence;
+pub use rdb::RdbPersistence;

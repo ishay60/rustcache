@@ -138,7 +138,9 @@ impl<'a> Parser<'a> {
             || self.data[self.pos] != b'\r'
             || self.data[self.pos + 1] != b'\n'
         {
-            return Err(ParseError::InvalidFormat("expected CRLF after bulk string".to_string()));
+            return Err(ParseError::InvalidFormat(
+                "expected CRLF after bulk string".to_string(),
+            ));
         }
         self.pos += 2;
 

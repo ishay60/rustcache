@@ -88,7 +88,9 @@ fn cmd_set(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
                     _ => -1,
                 };
                 if seconds <= 0 {
-                    return RespValue::Error("ERR invalid expire time in 'set' command".to_string());
+                    return RespValue::Error(
+                        "ERR invalid expire time in 'set' command".to_string(),
+                    );
                 }
                 ttl = Some(seconds as u64);
                 i += 2;
@@ -103,7 +105,9 @@ fn cmd_set(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
                     _ => -1,
                 };
                 if millis <= 0 {
-                    return RespValue::Error("ERR invalid expire time in 'set' command".to_string());
+                    return RespValue::Error(
+                        "ERR invalid expire time in 'set' command".to_string(),
+                    );
                 }
                 ttl = Some((millis / 1000).max(1) as u64);
                 i += 2;
@@ -124,7 +128,9 @@ fn cmd_set(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
 
     // Handle NX/XX conditions
     if nx && xx {
-        return RespValue::Error("ERR XX and NX options at the same time are not compatible".to_string());
+        return RespValue::Error(
+            "ERR XX and NX options at the same time are not compatible".to_string(),
+        );
     }
 
     if nx && store.exists(&key) {
@@ -284,7 +290,7 @@ fn cmd_mget(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
 }
 
 fn cmd_mset(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
-    if args.len() < 2 || args.len() % 2 != 0 {
+    if args.len() < 2 || !args.len().is_multiple_of(2) {
         return RespValue::Error("ERR wrong number of arguments for 'mset' command".to_string());
     }
 

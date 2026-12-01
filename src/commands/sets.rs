@@ -78,7 +78,9 @@ fn cmd_srem(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
 
 fn cmd_smembers(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
     if args.is_empty() {
-        return RespValue::Error("ERR wrong number of arguments for 'smembers' command".to_string());
+        return RespValue::Error(
+            "ERR wrong number of arguments for 'smembers' command".to_string(),
+        );
     }
 
     let key = match &args[0] {
@@ -93,7 +95,9 @@ fn cmd_smembers(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
 
 fn cmd_sismember(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
     if args.len() < 2 {
-        return RespValue::Error("ERR wrong number of arguments for 'sismember' command".to_string());
+        return RespValue::Error(
+            "ERR wrong number of arguments for 'sismember' command".to_string(),
+        );
     }
 
     let key = match &args[0] {
@@ -216,7 +220,10 @@ mod tests {
     #[test]
     fn test_srem() {
         let store = create_store();
-        store.sadd("myset", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+        store.sadd(
+            "myset",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("myset".to_string()),
@@ -260,8 +267,14 @@ mod tests {
     #[test]
     fn test_sinter() {
         let store = create_store();
-        store.sadd("set1", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
-        store.sadd("set2", vec!["b".to_string(), "c".to_string(), "d".to_string()]);
+        store.sadd(
+            "set1",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
+        store.sadd(
+            "set2",
+            vec!["b".to_string(), "c".to_string(), "d".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("set1".to_string()),
@@ -296,8 +309,14 @@ mod tests {
     #[test]
     fn test_sdiff() {
         let store = create_store();
-        store.sadd("set1", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
-        store.sadd("set2", vec!["b".to_string(), "c".to_string(), "d".to_string()]);
+        store.sadd(
+            "set1",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
+        store.sadd(
+            "set2",
+            vec!["b".to_string(), "c".to_string(), "d".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("set1".to_string()),

@@ -5,7 +5,6 @@ use bytes::BytesMut;
 use std::io;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, BufWriter};
 use tokio::net::TcpStream;
-use tracing::debug;
 
 const BUFFER_SIZE: usize = 4096;
 
@@ -82,12 +81,11 @@ impl Connection {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
 
     #[tokio::test]
     async fn test_connection_buffer() {
         // Test that buffer is initialized with correct capacity
-        let (client, server) = tokio::io::duplex(1024);
+        let (_client, _server) = tokio::io::duplex(1024);
         // Note: We can't directly test Connection with duplex, but we can test the concept
     }
 }

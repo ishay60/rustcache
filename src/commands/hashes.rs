@@ -23,7 +23,7 @@ pub fn execute_hash_command(store: &Arc<Store>, cmd: &str, args: &[RespValue]) -
 }
 
 fn cmd_hset(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
-    if args.len() < 3 || (args.len() - 1) % 2 != 0 {
+    if args.len() < 3 || !(args.len() - 1).is_multiple_of(2) {
         return RespValue::Error("ERR wrong number of arguments for 'hset' command".to_string());
     }
 
@@ -193,7 +193,7 @@ fn cmd_hvals(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
 }
 
 fn cmd_hmset(store: &Arc<Store>, args: &[RespValue]) -> RespValue {
-    if args.len() < 3 || (args.len() - 1) % 2 != 0 {
+    if args.len() < 3 || !(args.len() - 1).is_multiple_of(2) {
         return RespValue::Error("ERR wrong number of arguments for 'hmset' command".to_string());
     }
 

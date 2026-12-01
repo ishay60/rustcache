@@ -1,8 +1,8 @@
 //! TTL expiration management.
 
 use parking_lot::RwLock;
-use std::collections::{BinaryHeap, HashMap};
 use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashMap};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Entry in the expiry queue
@@ -116,8 +116,6 @@ impl Default for ExpiryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::thread;
-    use std::time::Duration;
 
     #[test]
     fn test_schedule_and_expire() {

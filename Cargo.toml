@@ -2,9 +2,11 @@
 name = "rustcache"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.87"
 description = "A high-performance, Redis-compatible in-memory cache server written in Rust"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/ishay60/rustcache"
 
 [lib]
 name = "rustcache"
