@@ -88,7 +88,9 @@ fn test_malformed_input_closes_connection() {
     let mut got = Vec::new();
     let mut buf = [0u8; 256];
     loop {
-        let n = stream.read(&mut buf).expect("server neither replied nor closed");
+        let n = stream
+            .read(&mut buf)
+            .expect("server neither replied nor closed");
         if n == 0 {
             break;
         }
