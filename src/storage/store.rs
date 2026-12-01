@@ -135,7 +135,8 @@ impl Value {
         self.expires_at.map(|expires| {
             let now = current_time_millis();
             if expires > now {
-                ((expires - now) / 1000) as i64
+                // Round to nearest second like Redis, so a fresh 1s TTL reports 1, not 0
+                ((expires - now + 500) / 1000) as i64
             } else {
                 0
             }
@@ -1211,7 +1212,6 @@ impl Store {
 
     /// Sample random keys and expire them if needed
     fn sample_and_expire(&self, sample_size: usize) {
-        let _rng = rand::thread_rng();
         let keys: Vec<String> = self
             .data
             .iter()
@@ -1391,10 +1391,9 @@ mod tests {
         store.set_with_ttl("key".to_string(), "value".to_string(), 1);
         assert!(store.exists("key"));
 
-        // TTL should be positive
-        let ttl = store.ttl("key");
-        assert!(ttl.is_some());
-        assert!(ttl.unwrap() > 0);
+        // TTL should be positive, even after some ms have elapsed (coarse clocks on Windows)
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        assert_eq!(store.ttl("key"), Some(1));
     }
 
     #[test]

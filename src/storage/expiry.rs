@@ -1,8 +1,8 @@
 //! TTL expiration management.
 
-use parking_lot::RwLock;
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
+use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Entry in the expiry queue
@@ -50,13 +50,16 @@ impl ExpiryManager {
             expires_at,
         };
 
-        self.keys.write().insert(key.to_string(), expires_at);
-        self.heap.write().push(entry);
+        self.keys
+            .write()
+            .unwrap()
+            .insert(key.to_string(), expires_at);
+        self.heap.write().unwrap().push(entry);
     }
 
     /// Remove a key from expiry tracking
     pub fn remove(&self, key: &str) {
-        self.keys.write().remove(key);
+        self.keys.write().unwrap().remove(key);
         // Note: We don't remove from heap immediately (lazy cleanup)
         // The heap entry will be ignored when it's popped
     }
@@ -66,8 +69,8 @@ impl ExpiryManager {
         let now = Self::current_time_millis();
         let mut expired = Vec::new();
 
-        let mut heap = self.heap.write();
-        let keys = self.keys.read();
+        let mut heap = self.heap.write().unwrap();
+        let keys = self.keys.read().unwrap();
 
         while let Some(entry) = heap.peek() {
             if entry.expires_at > now {
@@ -89,13 +92,13 @@ impl ExpiryManager {
 
     /// Get the next expiry time (for scheduling)
     pub fn next_expiry(&self) -> Option<u64> {
-        self.heap.read().peek().map(|e| e.expires_at)
+        self.heap.read().unwrap().peek().map(|e| e.expires_at)
     }
 
     /// Clear all entries
     pub fn clear(&self) {
-        self.heap.write().clear();
-        self.keys.write().clear();
+        self.heap.write().unwrap().clear();
+        self.keys.write().unwrap().clear();
     }
 
     /// Get current time in milliseconds
