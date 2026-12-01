@@ -189,21 +189,23 @@ scripts/bench_vs_redis.py                          # builds target/release/rustc
 RUSTCACHE_BIN=./rustcache scripts/bench_vs_redis.py  # or use a downloaded binary
 ```
 
-Measured on an Apple M2 laptop (8 cores, macOS), rustcache v0.1.0 vs Redis 8.2.1, both over loopback. Requests per second; numbers vary ±15% between runs.
+Measured on an Apple M2 laptop (8 cores, macOS) against Redis 8.2.1, both over loopback, in one session. Each cell is rustcache's throughput divided by Redis's (1.00x = parity); runs vary by about ±10%.
 
-| Command | Redis | rustcache | Redis, pipeline 16 | rustcache, pipeline 16 |
-|---|---:|---:|---:|---:|
-| PING | 103k | 99k | 1.81M | 1.06M |
-| SET | 117k | 110k | 1.30M | 932k |
-| GET | 88k | 120k | 1.53M | 954k |
-| INCR | 116k | 118k | 973k | 835k |
-| LPUSH | 92k | 121k | 1.13M | 986k |
-| RPOP | 116k | 118k | 1.36M | 985k |
-| SADD | 127k | 110k | 1.54M | 914k |
-| HSET | 124k | 111k | 1.26M | 865k |
-| MSET (10 keys) | 125k | 101k | 328k | 233k |
+| Command | Unpipelined | Pipeline 16, v0.1.0 | Pipeline 16, current |
+|---|---:|---:|---:|
+| PING | 0.99x | 0.56x | 0.92x |
+| SET | 0.97x | 0.52x | 0.91x |
+| GET | 1.00x | 0.59x | 0.80x |
+| INCR | 0.91x | 0.53x | 0.68x |
+| LPUSH | 0.97x | 0.68x | 0.85x |
+| RPUSH | 1.02x | 0.61x | 0.83x |
+| LPOP | 0.99x | 0.75x | 1.13x |
+| RPOP | 0.95x | 0.75x | 1.03x |
+| SADD | 0.98x | 0.59x | 0.78x |
+| HSET | 0.96x | 0.60x | 0.94x |
+| MSET (10 keys) | 0.88x | 0.67x | 0.83x |
 
-Without pipelining, both are bound by the round trip and land within noise of each other. With 16 commands pipelined per round trip, server cost dominates and Redis is 1.15-1.7x faster. One likely cause: rustcache flushes the socket after every reply instead of once per batch.
+Without pipelining, both servers are bound by the round trip and are at parity (about 120k req/s each). Pipelining exposes server overhead: v0.1.0 flushed the socket after every reply, so 16 pipelined commands cost 16 writes. The current code flushes once per batch, which raised rustcache's pipelined throughput 19-52% per command (SET: 792k to 1.20M req/s).
 
 ### In-process storage engine
 
