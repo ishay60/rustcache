@@ -180,15 +180,38 @@ Options:
 
 ## Performance
 
-The benchmarks in `benches/throughput.rs` call the storage engine directly, in process. They do not go through TCP or the RESP parser, so they measure the store, not end-to-end server throughput. Network throughput has not been measured yet.
+### Network throughput vs Redis
 
-Run them yourself:
+`scripts/bench_vs_redis.py` starts a throwaway `redis-server` and `rustcache` on spare ports and runs the same `redis-benchmark` load against both (50 clients, 100k requests, x16 when pipelined, median of 3 runs):
+
+```bash
+scripts/bench_vs_redis.py                          # builds target/release/rustcache
+RUSTCACHE_BIN=./rustcache scripts/bench_vs_redis.py  # or use a downloaded binary
+```
+
+Measured on an Apple M2 laptop (8 cores, macOS), rustcache v0.1.0 vs Redis 8.2.1, both over loopback. Requests per second; numbers vary ±15% between runs.
+
+| Command | Redis | rustcache | Redis, pipeline 16 | rustcache, pipeline 16 |
+|---|---:|---:|---:|---:|
+| PING | 103k | 99k | 1.81M | 1.06M |
+| SET | 117k | 110k | 1.30M | 932k |
+| GET | 88k | 120k | 1.53M | 954k |
+| INCR | 116k | 118k | 973k | 835k |
+| LPUSH | 92k | 121k | 1.13M | 986k |
+| RPOP | 116k | 118k | 1.36M | 985k |
+| SADD | 127k | 110k | 1.54M | 914k |
+| HSET | 124k | 111k | 1.26M | 865k |
+| MSET (10 keys) | 125k | 101k | 328k | 233k |
+
+Without pipelining, both are bound by the round trip and land within noise of each other. With 16 commands pipelined per round trip, server cost dominates and Redis is 1.15-1.7x faster. One likely cause: rustcache flushes the socket after every reply instead of once per batch.
+
+### In-process storage engine
+
+The benchmarks in `benches/throughput.rs` call the storage engine directly, in process. They do not go through TCP or the RESP parser, so they measure the store, not end-to-end server throughput.
 
 ```bash
 cargo bench
 ```
-
-### Measured results
 
 Criterion, release build, Rust 1.97, Linux x86_64 on a shared 2-vCPU cloud VM (Intel Xeon 2.3 GHz). Median of each run; expect different numbers on your hardware.
 

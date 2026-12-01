@@ -52,6 +52,54 @@ fn test_inline_ping() {
     assert!(String::from_utf8_lossy(&response[..n]).contains("PONG"));
 }
 
+/// Pipelined commands in one write all get answered (replies are flushed per batch)
+#[test]
+#[ignore] // Requires running server
+fn test_pipelined_commands() {
+    let mut stream = TcpStream::connect("127.0.0.1:6379").unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .unwrap();
+
+    stream
+        .write_all(b"SET pipekey 42\r\nGET pipekey\r\nPING\r\n")
+        .unwrap();
+    let mut got = String::new();
+    let mut buf = [0u8; 256];
+    while !got.contains("PONG") {
+        let n = stream.read(&mut buf).expect("missing pipelined replies");
+        assert!(n > 0, "connection closed early: {got:?}");
+        got.push_str(&String::from_utf8_lossy(&buf[..n]));
+    }
+    assert_eq!(got, "+OK\r\n$2\r\n42\r\n+PONG\r\n");
+}
+
+/// Unparseable input gets one error reply and the connection is closed,
+/// instead of the server re-reading the same bad bytes forever
+#[test]
+#[ignore] // Requires running server
+fn test_malformed_input_closes_connection() {
+    let mut stream = TcpStream::connect("127.0.0.1:6379").unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .unwrap();
+
+    stream.write_all(b"\xff\xfe\r\n").unwrap(); // invalid UTF-8 inline command
+    let mut got = Vec::new();
+    let mut buf = [0u8; 256];
+    loop {
+        let n = stream
+            .read(&mut buf)
+            .expect("server neither replied nor closed");
+        if n == 0 {
+            break;
+        }
+        got.extend_from_slice(&buf[..n]);
+        assert!(got.len() < 1024, "server kept sending errors");
+    }
+    assert!(String::from_utf8_lossy(&got).starts_with("-ERR"));
+}
+
 /// Test SET and GET commands
 #[test]
 #[ignore] // Requires running server

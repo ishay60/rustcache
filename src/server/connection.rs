@@ -54,7 +54,9 @@ impl Connection {
                 }
             }
 
-            // Read more data from the socket
+            // Buffer holds no complete command: send the replies queued so far as one
+            // write (pipelined commands share a flush), then read more from the socket
+            self.flush().await?;
             let n = self.stream.get_mut().read_buf(&mut self.buffer).await?;
 
             if n == 0 {
@@ -70,12 +72,16 @@ impl Connection {
         }
     }
 
-    /// Write a response to the connection
+    /// Queue a response; it is sent on the next `flush` (done by `read_command`
+    /// before it waits on the socket)
     pub async fn write_response(&mut self, response: &RespValue) -> Result<(), io::Error> {
         let bytes = response.serialize();
-        self.stream.write_all(&bytes).await?;
-        self.stream.flush().await?;
-        Ok(())
+        self.stream.write_all(&bytes).await
+    }
+
+    /// Send all queued responses
+    pub async fn flush(&mut self) -> Result<(), io::Error> {
+        self.stream.flush().await
     }
 
     /// Get the peer address
