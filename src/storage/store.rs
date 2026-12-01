@@ -1211,7 +1211,6 @@ impl Store {
 
     /// Sample random keys and expire them if needed
     fn sample_and_expire(&self, sample_size: usize) {
-        let _rng = rand::thread_rng();
         let keys: Vec<String> = self
             .data
             .iter()
