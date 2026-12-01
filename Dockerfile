@@ -26,7 +26,7 @@ COPY benches ./benches
 RUN touch src/main.rs src/lib.rs && cargo build --release
 
 # Runtime stage
-FROM alpine:3.22
+FROM alpine:3.24
 
 # Install runtime dependencies (including netcat for health check)
 RUN apk add --no-cache ca-certificates netcat-openbsd
