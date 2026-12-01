@@ -1,6 +1,6 @@
 //! Connection handling - manages individual client connections.
 
-use crate::protocol::{Parser, RespValue};
+use crate::protocol::{parse_inline, Parser, RespValue};
 use bytes::BytesMut;
 use std::io;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, BufWriter};
@@ -28,10 +28,15 @@ impl Connection {
         loop {
             // Try to parse a complete command from the buffer
             if !self.buffer.is_empty() {
-                let mut parser = Parser::new(&self.buffer);
-                match parser.parse() {
-                    Ok(value) => {
-                        let consumed = parser.position();
+                // Like Redis: '*' starts a RESP array, anything else is an inline command
+                let parsed = if self.buffer[0] == b'*' {
+                    let mut parser = Parser::new(&self.buffer);
+                    parser.parse().map(|v| (v, parser.position()))
+                } else {
+                    parse_inline(&self.buffer)
+                };
+                match parsed {
+                    Ok((value, consumed)) => {
                         let _ = self.buffer.split_to(consumed);
 
                         // Convert to command array

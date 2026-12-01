@@ -37,6 +37,21 @@ fn test_ping() {
     assert!(response.contains("PONG"));
 }
 
+/// Test inline (non-RESP) commands, as sent by `echo PING | nc` in the Docker healthcheck
+#[test]
+#[ignore] // Requires running server
+fn test_inline_ping() {
+    let mut stream = TcpStream::connect("127.0.0.1:6379").unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .unwrap();
+
+    stream.write_all(b"PING\n").unwrap();
+    let mut response = [0u8; 64];
+    let n = stream.read(&mut response).unwrap_or(0);
+    assert!(String::from_utf8_lossy(&response[..n]).contains("PONG"));
+}
+
 /// Test SET and GET commands
 #[test]
 #[ignore] // Requires running server
