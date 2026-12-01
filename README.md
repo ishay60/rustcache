@@ -50,10 +50,17 @@ cargo build --release
 ./target/release/rustcache
 ```
 
+### Prebuilt binaries
+
+Download a binary for Linux, macOS or Windows from the [latest release](https://github.com/ishay60/rustcache/releases/latest).
+
 ### Using Docker
 
 ```bash
-# Build and run
+# Run the published image (linux/amd64 and linux/arm64)
+docker run -p 6379:6379 -p 9090:9090 ghcr.io/ishay60/rustcache:latest
+
+# Or build and run locally
 docker build -t rustcache .
 docker run -p 6379:6379 -p 9090:9090 rustcache
 
