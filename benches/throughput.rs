@@ -2,7 +2,7 @@
 //!
 //! Run with: cargo bench
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId, Throughput};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use rustcache::storage::Store;
 use std::sync::Arc;
 
@@ -19,9 +19,7 @@ fn bench_get(c: &mut Criterion) {
     group.throughput(Throughput::Elements(1));
 
     group.bench_function("single_key", |b| {
-        b.iter(|| {
-            black_box(store.get("key:5000"))
-        })
+        b.iter(|| black_box(store.get("key:5000")))
     });
 
     group.bench_function("random_keys", |b| {
@@ -42,9 +40,7 @@ fn bench_set(c: &mut Criterion) {
 
     group.bench_function("single_key", |b| {
         let store = Arc::new(Store::new(0, 64));
-        b.iter(|| {
-            store.set(black_box("key".to_string()), black_box("value".to_string()))
-        })
+        b.iter(|| store.set(black_box("key".to_string()), black_box("value".to_string())))
     });
 
     group.bench_function("unique_keys", |b| {
@@ -90,9 +86,7 @@ fn bench_incr(c: &mut Criterion) {
     group.bench_function("single_counter", |b| {
         let store = Arc::new(Store::new(0, 64));
         store.set("counter".to_string(), "0".to_string());
-        b.iter(|| {
-            black_box(store.incr("counter", 1))
-        })
+        b.iter(|| black_box(store.incr("counter", 1)))
     });
 
     group.finish();
@@ -105,16 +99,12 @@ fn bench_list(c: &mut Criterion) {
 
     group.bench_function("lpush", |b| {
         let store = Arc::new(Store::new(0, 64));
-        b.iter(|| {
-            black_box(store.lpush("list", vec!["value".to_string()]))
-        })
+        b.iter(|| black_box(store.lpush("list", vec!["value".to_string()])))
     });
 
     group.bench_function("rpush", |b| {
         let store = Arc::new(Store::new(0, 64));
-        b.iter(|| {
-            black_box(store.rpush("list", vec!["value".to_string()]))
-        })
+        b.iter(|| black_box(store.rpush("list", vec!["value".to_string()])))
     });
 
     group.bench_function("lrange_small", |b| {
@@ -122,9 +112,7 @@ fn bench_list(c: &mut Criterion) {
         for _ in 0..100 {
             store.rpush("list", vec!["value".to_string()]);
         }
-        b.iter(|| {
-            black_box(store.lrange("list", 0, 9))
-        })
+        b.iter(|| black_box(store.lrange("list", 0, 9)))
     });
 
     group.bench_function("lrange_full", |b| {
@@ -132,9 +120,7 @@ fn bench_list(c: &mut Criterion) {
         for _ in 0..100 {
             store.rpush("lrange_list", vec!["value".to_string()]);
         }
-        b.iter(|| {
-            black_box(store.lrange("lrange_list", 0, -1))
-        })
+        b.iter(|| black_box(store.lrange("lrange_list", 0, -1)))
     });
 
     group.finish();
@@ -159,9 +145,7 @@ fn bench_set_ops(c: &mut Criterion) {
         for i in 0..1000 {
             store.sadd("set", vec![format!("member:{}", i)]);
         }
-        b.iter(|| {
-            black_box(store.sismember("set", "member:500"))
-        })
+        b.iter(|| black_box(store.sismember("set", "member:500")))
     });
 
     group.bench_function("smembers", |b| {
@@ -169,9 +153,7 @@ fn bench_set_ops(c: &mut Criterion) {
         for i in 0..100 {
             store.sadd("set_members", vec![format!("member:{}", i)]);
         }
-        b.iter(|| {
-            black_box(store.smembers("set_members"))
-        })
+        b.iter(|| black_box(store.smembers("set_members")))
     });
 
     group.finish();
@@ -196,9 +178,7 @@ fn bench_hash(c: &mut Criterion) {
         for i in 0..1000 {
             store.hset("hash", format!("field:{}", i), format!("value:{}", i));
         }
-        b.iter(|| {
-            black_box(store.hget("hash", "field:500"))
-        })
+        b.iter(|| black_box(store.hget("hash", "field:500")))
     });
 
     group.bench_function("hgetall", |b| {
@@ -206,9 +186,7 @@ fn bench_hash(c: &mut Criterion) {
         for i in 0..100 {
             store.hset("hash_all", format!("field:{}", i), format!("value:{}", i));
         }
-        b.iter(|| {
-            black_box(store.hgetall("hash_all"))
-        })
+        b.iter(|| black_box(store.hgetall("hash_all")))
     });
 
     group.finish();
@@ -337,9 +315,7 @@ fn bench_batch(c: &mut Criterion) {
                         s
                     })
                     .collect();
-                b.iter(|| {
-                    black_box(store.mget(&keys))
-                })
+                b.iter(|| black_box(store.mget(&keys)))
             },
         );
     }
@@ -360,16 +336,10 @@ fn bench_keys_pattern(c: &mut Criterion) {
         store.set(format!("cache:{}", i), "value".to_string());
     }
 
-    group.bench_function("all_keys", |b| {
-        b.iter(|| {
-            black_box(store.keys("*"))
-        })
-    });
+    group.bench_function("all_keys", |b| b.iter(|| black_box(store.keys("*"))));
 
     group.bench_function("prefix_pattern", |b| {
-        b.iter(|| {
-            black_box(store.keys("user:*"))
-        })
+        b.iter(|| black_box(store.keys("user:*")))
     });
 
     group.finish();

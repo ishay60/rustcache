@@ -1,7 +1,7 @@
 //! Command handler - routes and executes commands.
 
 use crate::commands::{
-    execute_string_command, execute_list_command, execute_set_command, execute_hash_command,
+    execute_hash_command, execute_list_command, execute_set_command, execute_string_command,
 };
 use crate::protocol::RespValue;
 use crate::storage::Store;
@@ -41,8 +41,8 @@ impl CommandHandler {
             "COMMAND" => RespValue::SimpleString("OK".to_string()),
 
             // String commands
-            "GET" | "SET" | "DEL" | "EXISTS" | "INCR" | "DECR" | "INCRBY" | "DECRBY"
-            | "APPEND" | "STRLEN" | "MGET" | "MSET" | "SETNX" | "SETEX" | "GETSET" => {
+            "GET" | "SET" | "DEL" | "EXISTS" | "INCR" | "DECR" | "INCRBY" | "DECRBY" | "APPEND"
+            | "STRLEN" | "MGET" | "MSET" | "SETNX" | "SETEX" | "GETSET" => {
                 execute_string_command(&self.store, &command, &cmd[1..])
             }
 
@@ -62,12 +62,12 @@ impl CommandHandler {
             }
 
             // Set commands
-            "SADD" | "SREM" | "SMEMBERS" | "SISMEMBER" | "SCARD" | "SINTER" | "SUNION" | "SDIFF" => {
-                execute_set_command(&self.store, &command, &cmd[1..])
-            }
+            "SADD" | "SREM" | "SMEMBERS" | "SISMEMBER" | "SCARD" | "SINTER" | "SUNION"
+            | "SDIFF" => execute_set_command(&self.store, &command, &cmd[1..]),
 
             // Hash commands
-            "HSET" | "HGET" | "HGETALL" | "HDEL" | "HEXISTS" | "HLEN" | "HKEYS" | "HVALS" | "HMSET" | "HMGET" | "HINCRBY" => {
+            "HSET" | "HGET" | "HGETALL" | "HDEL" | "HEXISTS" | "HLEN" | "HKEYS" | "HVALS"
+            | "HMSET" | "HMGET" | "HINCRBY" => {
                 execute_hash_command(&self.store, &command, &cmd[1..])
             }
 
@@ -92,7 +92,9 @@ impl CommandHandler {
 
     fn echo(&self, args: &[RespValue]) -> RespValue {
         if args.is_empty() {
-            return RespValue::Error("ERR wrong number of arguments for 'echo' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'echo' command".to_string(),
+            );
         }
         match &args[0] {
             RespValue::BulkString(s) => RespValue::BulkString(s.clone()),
@@ -103,7 +105,9 @@ impl CommandHandler {
 
     fn keys(&self, args: &[RespValue]) -> RespValue {
         if args.is_empty() {
-            return RespValue::Error("ERR wrong number of arguments for 'keys' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'keys' command".to_string(),
+            );
         }
 
         let pattern = match &args[0] {
@@ -141,7 +145,9 @@ impl CommandHandler {
 
     fn expire(&self, args: &[RespValue]) -> RespValue {
         if args.len() < 2 {
-            return RespValue::Error("ERR wrong number of arguments for 'expire' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'expire' command".to_string(),
+            );
         }
 
         let key = match &args[0] {
@@ -169,7 +175,9 @@ impl CommandHandler {
 
     fn persist(&self, args: &[RespValue]) -> RespValue {
         if args.is_empty() {
-            return RespValue::Error("ERR wrong number of arguments for 'persist' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'persist' command".to_string(),
+            );
         }
 
         let key = match &args[0] {
@@ -187,7 +195,9 @@ impl CommandHandler {
 
     fn type_cmd(&self, args: &[RespValue]) -> RespValue {
         if args.is_empty() {
-            return RespValue::Error("ERR wrong number of arguments for 'type' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'type' command".to_string(),
+            );
         }
 
         let key = match &args[0] {
@@ -202,7 +212,9 @@ impl CommandHandler {
 
     fn rename(&self, args: &[RespValue]) -> RespValue {
         if args.len() < 2 {
-            return RespValue::Error("ERR wrong number of arguments for 'rename' command".to_string());
+            return RespValue::Error(
+                "ERR wrong number of arguments for 'rename' command".to_string(),
+            );
         }
 
         let old_key = match &args[0] {

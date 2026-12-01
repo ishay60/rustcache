@@ -8,11 +8,12 @@ pub use handler::CommandHandler;
 
 use crate::protocol::RespValue;
 use crate::storage::Store;
-use parking_lot::Mutex;
-use prometheus::{Encoder, TextEncoder, Counter, Histogram, IntGauge, Registry, HistogramOpts, Opts};
+use prometheus::{
+    Counter, Encoder, Histogram, HistogramOpts, IntGauge, Opts, Registry, TextEncoder,
+};
 use std::net::SocketAddr;
 use std::sync::Arc;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::signal;
 use tokio::sync::broadcast;
@@ -101,10 +102,18 @@ impl Metrics {
         .unwrap();
 
         registry.register(Box::new(commands_total.clone())).unwrap();
-        registry.register(Box::new(commands_failed.clone())).unwrap();
-        registry.register(Box::new(connections_total.clone())).unwrap();
-        registry.register(Box::new(active_connections.clone())).unwrap();
-        registry.register(Box::new(command_duration.clone())).unwrap();
+        registry
+            .register(Box::new(commands_failed.clone()))
+            .unwrap();
+        registry
+            .register(Box::new(connections_total.clone()))
+            .unwrap();
+        registry
+            .register(Box::new(active_connections.clone()))
+            .unwrap();
+        registry
+            .register(Box::new(command_duration.clone()))
+            .unwrap();
         registry.register(Box::new(keys_total.clone())).unwrap();
         registry.register(Box::new(memory_used.clone())).unwrap();
 
@@ -175,7 +184,7 @@ impl Server {
         // Spawn metrics server
         let metrics = Arc::clone(&self.metrics);
         let metrics_addr = self.config.metrics_addr;
-        let mut shutdown_rx = self.shutdown_tx.subscribe();
+        let shutdown_rx = self.shutdown_tx.subscribe();
 
         tokio::spawn(async move {
             Self::run_metrics_server(metrics_addr, metrics, shutdown_rx).await;
@@ -183,7 +192,7 @@ impl Server {
 
         // Spawn TTL expiration background task
         let store = Arc::clone(&self.store);
-        let mut shutdown_rx = self.shutdown_tx.subscribe();
+        let shutdown_rx = self.shutdown_tx.subscribe();
         tokio::spawn(async move {
             Self::run_expiration_task(store, shutdown_rx).await;
         });
@@ -204,7 +213,7 @@ impl Server {
 
                             let store = Arc::clone(&store);
                             let metrics = Arc::clone(&metrics);
-                            let mut shutdown_rx = shutdown_tx.subscribe();
+                            let shutdown_rx = shutdown_tx.subscribe();
 
                             tokio::spawn(async move {
                                 if let Err(e) = Self::handle_connection(socket, store, metrics.clone(), shutdown_rx).await {

@@ -2,13 +2,12 @@
 
 A high-performance, Redis-compatible in-memory cache server written in Rust.
 
-[![CI](https://github.com/yourusername/rustcache/actions/workflows/ci.yml/badge.svg)](https://github.com/yourusername/rustcache/actions/workflows/ci.yml)
-[![Crates.io](https://img.shields.io/crates/v/rustcache.svg)](https://crates.io/crates/rustcache)
+[![CI](https://github.com/ishay60/rustcache/actions/workflows/ci.yml/badge.svg)](https://github.com/ishay60/rustcache/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Features
 
-- **High Performance**: Built with Tokio async runtime and DashMap for lock-free concurrent access
+- **High Performance**: Built with the Tokio async runtime and DashMap for sharded concurrent access
 - **Redis Compatible**: Implements RESP protocol - works with existing Redis clients
 - **Thread-Safe**: Sharded concurrent storage with 64 shards by default
 - **TTL Support**: Lazy + active expiration for time-to-live keys
@@ -41,11 +40,11 @@ A high-performance, Redis-compatible in-memory cache server written in Rust.
 ### Using Cargo
 
 ```bash
-# Install from crates.io
-cargo install rustcache
+# Install straight from GitHub (not published on crates.io)
+cargo install --git https://github.com/ishay60/rustcache
 
 # Or build from source
-git clone https://github.com/yourusername/rustcache.git
+git clone https://github.com/ishay60/rustcache.git
 cd rustcache
 cargo build --release
 ./target/release/rustcache
@@ -174,28 +173,32 @@ Options:
 
 ## Performance
 
-RustCache is designed for high performance:
+The benchmarks in `benches/throughput.rs` call the storage engine directly, in process. They do not go through TCP or the RESP parser, so they measure the store, not end-to-end server throughput. Network throughput has not been measured yet.
 
-- **Target**: 100k+ ops/second on single core
-- **Latency**: Sub-millisecond for basic operations
-- **Memory**: Efficient storage with ~10% overhead
-
-Run benchmarks:
+Run them yourself:
 
 ```bash
 cargo bench
 ```
 
-### Benchmark Results (Example)
+### Measured results
 
-```
-GET/single_key          time:   [45.2 ns 45.5 ns 45.9 ns]
-SET/single_key          time:   [89.3 ns 90.1 ns 91.0 ns]
-INCR/single_counter     time:   [78.4 ns 79.2 ns 80.1 ns]
-LPUSH                   time:   [112 ns 114 ns 116 ns]
-SADD                    time:   [95.2 ns 96.8 ns 98.5 ns]
-HSET                    time:   [105 ns 107 ns 109 ns]
-```
+Criterion, release build, Rust 1.97, Linux x86_64 on a shared 2-vCPU cloud VM (Intel Xeon 2.3 GHz). Median of each run; expect different numbers on your hardware.
+
+| Benchmark | Time per op |
+|---|---|
+| `GET/single_key` | 94 ns |
+| `GET/random_keys` | 159 ns |
+| `SET/single_key` | 107 ns |
+| `SET/unique_keys` | 292 ns |
+| `DEL/existing_key` | 121 ns |
+| `INCR/single_counter` | 162 ns |
+| `LIST/lpush` | 85 ns |
+| `LIST/rpush` | 85 ns |
+| `SET_OPS/sadd` | 194 ns |
+| `SET_OPS/sismember` | 39 ns |
+| `HASH/hset` | 216 ns |
+| `HASH/hget` | 45 ns |
 
 ## Metrics
 
@@ -230,7 +233,7 @@ rustcache_memory_used_bytes 1048576
 
 ### Prerequisites
 
-- Rust 1.70+
+- Rust 1.87+ (built and tested with 1.97)
 - Docker (optional)
 
 ### Building
@@ -242,15 +245,19 @@ cargo build
 # Release build
 cargo build --release
 
-# Run tests
+# Run unit tests
 cargo test
+
+# Run the integration tests (they need a server on 127.0.0.1:6379)
+cargo run --release &
+cargo test --test integration_test -- --ignored
 
 # Run benchmarks
 cargo bench
 
 # Check code style
 cargo fmt -- --check
-cargo clippy -- -D warnings
+cargo clippy --all-targets -- -D warnings
 ```
 
 ### Project Structure
@@ -290,6 +297,7 @@ rustcache/
 ├── .github/workflows/
 │   ├── ci.yml
 │   └── release.yml
+├── Cargo.lock
 ├── Dockerfile
 ├── docker-compose.yml
 └── README.md

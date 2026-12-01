@@ -3,5 +3,5 @@
 mod parser;
 mod response;
 
-pub use parser::{Parser, ParseError};
+pub use parser::{parse_inline, ParseError, Parser};
 pub use response::RespValue;

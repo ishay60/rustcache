@@ -237,7 +237,10 @@ mod tests {
     #[test]
     fn test_lpop_rpop() {
         let store = create_store();
-        store.lpush("mylist", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+        store.lpush(
+            "mylist",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
 
         let args = vec![RespValue::BulkString("mylist".to_string())];
         let result = execute_list_command(&store, "LPOP", &args);
@@ -250,7 +253,10 @@ mod tests {
     #[test]
     fn test_lrange() {
         let store = create_store();
-        store.rpush("mylist", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+        store.rpush(
+            "mylist",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("mylist".to_string()),
@@ -281,7 +287,10 @@ mod tests {
     #[test]
     fn test_lindex() {
         let store = create_store();
-        store.rpush("mylist", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+        store.rpush(
+            "mylist",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("mylist".to_string()),
@@ -302,7 +311,10 @@ mod tests {
     #[test]
     fn test_lset() {
         let store = create_store();
-        store.rpush("mylist", vec!["a".to_string(), "b".to_string(), "c".to_string()]);
+        store.rpush(
+            "mylist",
+            vec!["a".to_string(), "b".to_string(), "c".to_string()],
+        );
 
         let args = vec![
             RespValue::BulkString("mylist".to_string()),
