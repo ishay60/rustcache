@@ -21,13 +21,12 @@ RUN cargo build --release && rm -rf src benches
 # Copy source code
 COPY src ./src
 COPY benches ./benches
-COPY tests ./tests
 
 # Build the actual application
 RUN touch src/main.rs src/lib.rs && cargo build --release
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.22
 
 # Install runtime dependencies (including netcat for health check)
 RUN apk add --no-cache ca-certificates netcat-openbsd

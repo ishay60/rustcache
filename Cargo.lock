@@ -895,7 +895,6 @@ dependencies = [
  "prometheus",
  "rand",
  "redis",
- "serde",
  "thiserror",
  "tokio",
  "tokio-test",
