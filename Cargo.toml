@@ -19,7 +19,7 @@ path = "src/main.rs"
 [dependencies]
 tokio = { version = "1", features = ["full", "sync", "time", "signal"] }
 bytes = "1"
-dashmap = "5"
+dashmap = "6"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 thiserror = "2"
